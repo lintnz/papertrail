@@ -9,12 +9,13 @@ function safeNext(value: string | null): string {
 }
 
 export default function Login() {
-  const { configured, loading, user, email, signIn, signUp, signOut } = useAuth()
+  const { configured, loading, user, email, signIn, signUp, requestPasswordReset, signOut } =
+    useAuth()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const next = safeNext(params.get('next'))
 
-  const [mode, setMode] = useState<'in' | 'up'>('in')
+  const [mode, setMode] = useState<'in' | 'up' | 'forgot'>('in')
   const [address, setAddress] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -87,7 +88,27 @@ export default function Login() {
     const clean = address.trim()
 
     if (!clean.includes('@')) {
-      setError('Enter the email address you signed up with.')
+      setError(
+        mode === 'forgot'
+          ? 'Enter the email address on the account.'
+          : 'Enter the email address you signed up with.',
+      )
+      return
+    }
+    if (mode === 'forgot') {
+      setBusy(true)
+      try {
+        const result = await requestPasswordReset(clean)
+        if (result.error) setError(result.error)
+        else
+          setNotice(
+            `If an account uses ${clean}, a reset link is on its way. Open it within the hour to choose a new password.`,
+          )
+      } catch {
+        setError('Something went wrong. Try again.')
+      } finally {
+        setBusy(false)
+      }
       return
     }
     if (mode === 'up' && password.length < 8) {
@@ -128,11 +149,19 @@ export default function Login() {
       <section className="card auth-card">
         <div className="card-head">
           <p className="eyebrow">Accounts</p>
-          <h2>{mode === 'in' ? 'Sign in' : 'Create your account'}</h2>
+          <h2>
+            {mode === 'in'
+              ? 'Sign in'
+              : mode === 'up'
+                ? 'Create your account'
+                : 'Reset your password'}
+          </h2>
           <p>
             {mode === 'in'
               ? 'Your saved CVs and letters are waiting on the other side.'
-              : 'An email address and a password. That is the whole sign-up.'}
+              : mode === 'up'
+                ? 'An email address and a password. That is the whole sign-up.'
+                : 'Enter the email you signed up with and we will send a link to set a new password.'}
           </p>
         </div>
 
@@ -148,17 +177,19 @@ export default function Login() {
               placeholder="you@example.com"
             />
           </label>
-          <label className="field field-wide">
-            <span className="field-label">Password</span>
-            <input
-              className="input"
-              type="password"
-              autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder={mode === 'up' ? 'At least 8 characters' : ''}
-            />
-          </label>
+          {mode !== 'forgot' && (
+            <label className="field field-wide">
+              <span className="field-label">Password</span>
+              <input
+                className="input"
+                type="password"
+                autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder={mode === 'up' ? 'At least 8 characters' : ''}
+              />
+            </label>
+          )}
 
           {error && (
             <p className="auth-error" role="status">
@@ -172,12 +203,34 @@ export default function Login() {
           )}
 
           <button className="btn btn-solid btn-block" type="submit" disabled={busy}>
-            {busy ? 'Working…' : mode === 'in' ? 'Sign in' : 'Create account'}
+            {busy
+              ? 'Working…'
+              : mode === 'in'
+                ? 'Sign in'
+                : mode === 'up'
+                  ? 'Create account'
+                  : 'Send reset link'}
           </button>
         </form>
 
+        {mode === 'in' && (
+          <p className="auth-switch">
+            <button
+              className="text-btn"
+              type="button"
+              onClick={() => {
+                setMode('forgot')
+                setError('')
+                setNotice('')
+              }}
+            >
+              Forgot your password?
+            </button>
+          </p>
+        )}
+
         <p className="auth-switch">
-          {mode === 'in' ? 'No account yet?' : 'Already have one?'}{' '}
+          {mode === 'in' ? 'No account yet?' : mode === 'up' ? 'Already have one?' : 'Remembered it?'}{' '}
           <button
             className="text-btn"
             type="button"

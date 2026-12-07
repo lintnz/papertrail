@@ -7,6 +7,7 @@ import Templates from './pages/Templates'
 import Builder from './pages/Builder'
 import CoverLetter from './pages/CoverLetter'
 import Login from './pages/Login'
+import ResetPassword from './pages/ResetPassword'
 import Documents from './pages/Documents'
 
 function ScrollManager() {
@@ -39,6 +40,7 @@ export default function App() {
             <Route path="/builder" element={<Builder />} />
             <Route path="/cover-letter" element={<CoverLetter />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/documents" element={<Documents />} />
             <Route path="*" element={<Home />} />
           </Routes>

@@ -15,6 +15,9 @@ const FRIENDLY: [RegExp, string][] = [
   [/email not confirmed/i, 'Confirm your email address first — check your inbox for the link.'],
   [/user already registered/i, 'An account with that email already exists. Sign in instead.'],
   [/password should be at least/i, 'Use a password of at least 8 characters.'],
+  [/should be different from the old password/i, 'That is already your password — pick a different one.'],
+  [/auth session missing|session missing/i, 'That reset link has expired. Request a new one.'],
+  [/link is invalid or has expired|otp_expired/i, 'That link has expired. Request a new reset link.'],
   [/unable to validate email/i, 'That email address does not look right.'],
   [/rate limit|too many requests/i, 'Too many attempts just now. Wait a minute and try again.'],
   [/failed to fetch|network/i, 'Could not reach the account service. Check your connection and try again.'],
@@ -37,6 +40,8 @@ type AuthValue = {
   email: string | null
   signIn: (email: string, password: string) => Promise<SignInResult>
   signUp: (email: string, password: string) => Promise<SignUpResult>
+  requestPasswordReset: (email: string) => Promise<SignInResult>
+  updatePassword: (password: string) => Promise<SignInResult>
   signOut: () => Promise<void>
 }
 
@@ -97,6 +102,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: null, needsEmailConfirm: !data.session }
   }, [])
 
+  const requestPasswordReset = useCallback(async (email: string): Promise<SignInResult> => {
+    if (!supabase) return { error: 'Accounts are not configured in this build.' }
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      // The email link lands on /reset-password, where the recovery session is
+      // picked up and the new password is set.
+      redirectTo: appUrl('reset-password'),
+    })
+    return { error: error ? accountErrorMessage(error.message) : null }
+  }, [])
+
+  const updatePassword = useCallback(async (password: string): Promise<SignInResult> => {
+    if (!supabase) return { error: 'Accounts are not configured in this build.' }
+    const { error } = await supabase.auth.updateUser({ password })
+    return { error: error ? accountErrorMessage(error.message) : null }
+  }, [])
+
   const signOut = useCallback(async () => {
     await supabase?.auth.signOut()
   }, [])
@@ -109,9 +130,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: user?.email ?? null,
       signIn,
       signUp,
+      requestPasswordReset,
+      updatePassword,
       signOut,
     }),
-    [loading, user, signIn, signUp, signOut],
+    [loading, user, signIn, signUp, requestPasswordReset, updatePassword, signOut],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
