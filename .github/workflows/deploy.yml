@@ -29,6 +29,11 @@ jobs:
 
       - name: Build
         run: bun run build
+        env:
+          # Public values: the anon key is safe in client code, and row-level
+          # security in Supabase decides what a signed-in user may touch.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
 
       - uses: actions/configure-pages@v5
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { useAuth } from '../auth'
 
 type MenuItem = { title: string; desc: string; to: string }
 type Menu = { label: string; items: MenuItem[]; foot?: { title: string; desc: string; to: string; cta: string } }
@@ -50,6 +51,7 @@ export default function Header() {
   const [menu, setMenu] = useState<string | null>(null)
   const closeTimer = useRef<number | null>(null)
   const { pathname } = useLocation()
+  const { user, loading, signOut } = useAuth()
 
   const clearClose = () => {
     if (closeTimer.current !== null) {
@@ -163,9 +165,20 @@ export default function Header() {
         </nav>
 
         <div className="head-actions">
-          <Link to="/builder" className="text-link">
-            Log in
-          </Link>
+          {!loading && user ? (
+            <>
+              <Link to="/documents" className="text-link">
+                My CVs
+              </Link>
+              <button className="text-link text-link-btn" onClick={() => void signOut()}>
+                Sign out
+              </button>
+            </>
+          ) : (
+            <Link to="/login" className="text-link">
+              Log in
+            </Link>
+          )}
           <Link to="/builder" className="btn btn-solid btn-sm">
             Build my resume
           </Link>
@@ -188,6 +201,16 @@ export default function Header() {
             </Link>
           ))}
           <Link to="/templates">Template gallery</Link>
+          {user ? (
+            <>
+              <Link to="/documents">My CVs</Link>
+              <button className="mobile-signout" onClick={() => void signOut()}>
+                Sign out
+              </button>
+            </>
+          ) : (
+            <Link to="/login">Log in</Link>
+          )}
           <Link to="/builder" className="btn btn-solid btn-sm">
             Build my resume
           </Link>

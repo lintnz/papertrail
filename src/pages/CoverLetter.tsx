@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import LetterPreview, { emptyLetter, type Letter } from '../components/LetterPreview'
+import AccountSave from '../components/AccountSave'
+import { getDocument, type SavedDocument } from '../documents'
 import Thumb from '../components/Thumb'
 import { downloadLetterDocx } from '../docxExport'
 import { accents, letterTemplates, type TemplateId } from '../resume'
 
 const KEY = 'papertrail.letter.v1'
 const LAYOUT_KEY = 'papertrail.letter.layout.v1'
+
+type LetterDoc = { letter: Letter; template: TemplateId; accent: string }
 
 const sample: Letter = {
   name: 'Amara Osei',
@@ -23,6 +28,7 @@ I have led discovery, prototyping, and design-system work alongside engineering 
 }
 
 export default function CoverLetter() {
+  const [params, setParams] = useSearchParams()
   const [letter, setLetter] = useState<Letter>(() => {
     try {
       const raw = localStorage.getItem(KEY)
@@ -44,6 +50,9 @@ export default function CoverLetter() {
   })
   const [buildingDocx, setBuildingDocx] = useState(false)
   const [docxError, setDocxError] = useState('')
+  const [docId, setDocId] = useState<string | null>(null)
+  const [docTitle, setDocTitle] = useState('')
+  const loadedDoc = useRef<string | null>(null)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -63,6 +72,41 @@ export default function CoverLetter() {
       /* ignore */
     }
   }, [template])
+
+  // ?doc=<id> opens a letter that lives on the account.
+  useEffect(() => {
+    const id = params.get('doc')
+    if (!id || loadedDoc.current === id) return
+    loadedDoc.current = id
+    let alive = true
+    getDocument<LetterDoc>(id)
+      .then((doc) => {
+        if (!alive || !doc) return
+        const payload = doc.data
+        setLetter({ ...emptyLetter, ...(payload?.letter ?? {}) })
+        if (payload?.template && letterTemplates.some((item) => item.id === payload.template)) {
+          setTemplate(payload.template)
+        }
+        if (payload?.accent && accents.some((ink) => ink.value === payload.accent)) {
+          setAccent(payload.accent)
+        }
+        setDocId(doc.id)
+        setDocTitle(doc.title)
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [params])
+
+  const handleSaved = (doc: SavedDocument) => {
+    loadedDoc.current = doc.id
+    setDocId(doc.id)
+    setDocTitle(doc.title)
+    const next = new URLSearchParams(params)
+    next.set('doc', doc.id)
+    setParams(next, { replace: true })
+  }
 
   const set = <K extends keyof Letter>(key: K, value: Letter[K]) =>
     setLetter((prev) => ({ ...prev, [key]: value }))
@@ -89,6 +133,14 @@ export default function CoverLetter() {
           </div>
           <div className="builder-bar-actions">
             <span className="save-state">Saves as you type</span>
+            <AccountSave
+              kind="letter"
+              data={{ letter, template, accent }}
+              docId={docId}
+              docTitle={docTitle}
+              fallbackTitle={letter.name.trim() ? `${letter.name.trim()} — cover letter` : 'Untitled cover letter'}
+              onSaved={handleSaved}
+            />
             {docxError && (
               <span className="docx-error" role="status">
                 {docxError}

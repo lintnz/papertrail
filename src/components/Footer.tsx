@@ -71,7 +71,7 @@ export default function Footer() {
       </div>
       <div className="shell foot-base">
         <p>© {new Date().getFullYear()} Papertrail. A portfolio project.</p>
-        <p>Made for paper, exported as PDF. Your data stays in your browser.</p>
+        <p>Made for paper, exported as PDF. Drafts stay in your browser; saved CVs live in your account.</p>
       </div>
     </footer>
   )

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import ResumePreview from '../components/ResumePreview'
 import Thumb from '../components/Thumb'
+import AccountSave from '../components/AccountSave'
+import { getDocument, type SavedDocument } from '../documents'
 import { buildPrintPages, clearPrintPages, resumePageCount } from '../printPages'
 import { downloadResumeDocx } from '../docxExport'
 import {
@@ -78,12 +80,15 @@ function Field({ label, value, onChange, placeholder, hint, wide }: FieldProps) 
 }
 
 export default function Builder() {
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const initial = useRef(loadSaved(params))
   const [resume, setResume] = useState<Resume>(initial.current.resume)
   const [template, setTemplate] = useState<TemplateId>(initial.current.template)
   const [accent, setAccent] = useState(initial.current.accent)
   const [savedAt, setSavedAt] = useState('')
+  const [docId, setDocId] = useState<string | null>(null)
+  const [docTitle, setDocTitle] = useState('')
+  const loadedDoc = useRef<string | null>(null)
   const [pageCount, setPageCount] = useState(1)
   const [buildingDocx, setBuildingDocx] = useState(false)
   const [docxError, setDocxError] = useState('')
@@ -111,6 +116,39 @@ export default function Builder() {
     if (isTemplate(nextTemplate)) setTemplate(nextTemplate)
     if (nextAccent && accents.some((ink) => ink.value === nextAccent)) setAccent(nextAccent)
   }, [params])
+
+  // ?doc=<id> opens a document that lives on the account instead of the draft.
+  useEffect(() => {
+    const id = params.get('doc')
+    if (!id || loadedDoc.current === id) return
+    loadedDoc.current = id
+    let alive = true
+    getDocument<Saved>(id)
+      .then((doc) => {
+        if (!alive || !doc) return
+        const payload = doc.data
+        setResume({ ...emptyResume, ...(payload?.resume ?? {}) })
+        if (payload?.template && isTemplate(payload.template)) setTemplate(payload.template)
+        if (payload?.accent && accents.some((ink) => ink.value === payload.accent)) {
+          setAccent(payload.accent)
+        }
+        setDocId(doc.id)
+        setDocTitle(doc.title)
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [params])
+
+  const handleSaved = (doc: SavedDocument) => {
+    loadedDoc.current = doc.id
+    setDocId(doc.id)
+    setDocTitle(doc.title)
+    const next = new URLSearchParams(params)
+    next.set('doc', doc.id)
+    setParams(next, { replace: true })
+  }
 
   // Keep the page count beside the preview honest, including after late fonts.
   useEffect(() => {
@@ -272,6 +310,14 @@ export default function Builder() {
           </div>
           <div className="builder-bar-actions">
             <span className="save-state">{savedAt ? `Saved ${savedAt}` : 'Saves as you type'}</span>
+            <AccountSave
+              kind="resume"
+              data={{ resume, template, accent }}
+              docId={docId}
+              docTitle={docTitle}
+              fallbackTitle={resume.name.trim() || 'Untitled resume'}
+              onSaved={handleSaved}
+            />
             {docxError && (
               <span className="docx-error" role="status">
                 {docxError}

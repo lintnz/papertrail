@@ -3,4 +3,7 @@ dist
 tsconfig.tsbuildinfo
 *.zip
 *.local
+.env
+.env.*
+!.env.example
 .DS_Store

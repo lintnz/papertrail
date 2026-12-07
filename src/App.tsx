@@ -6,6 +6,8 @@ import Home from './pages/Home'
 import Templates from './pages/Templates'
 import Builder from './pages/Builder'
 import CoverLetter from './pages/CoverLetter'
+import Login from './pages/Login'
+import Documents from './pages/Documents'
 
 function ScrollManager() {
   const { pathname, hash } = useLocation()
@@ -36,6 +38,8 @@ export default function App() {
             <Route path="/templates" element={<Templates />} />
             <Route path="/builder" element={<Builder />} />
             <Route path="/cover-letter" element={<CoverLetter />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/documents" element={<Documents />} />
             <Route path="*" element={<Home />} />
           </Routes>
         </main>

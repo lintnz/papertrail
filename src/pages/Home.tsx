@@ -47,7 +47,7 @@ export default function Home() {
             <ul className="micro-list">
               <li>No account needed</li>
               <li>Free PDF download</li>
-              <li>Autosaves in your browser</li>
+              <li>Autosaves, or saved to an account</li>
             </ul>
           </div>
 

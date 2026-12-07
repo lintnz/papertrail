@@ -93,7 +93,7 @@ export const plans = [
 export const faqs = [
   {
     q: 'Do I need an account to build a resume?',
-    a: 'No. The builder works entirely in your browser and saves to local storage. Accounts are only needed for the paid version features listed under Tailor and Studio.',
+    a: 'No. The builder works entirely in your browser and saves to local storage. An account is optional: it holds the resumes and letters you explicitly press “Save to account” on, so they follow you to another device.',
   },
   {
     q: 'Will my resume get through an applicant tracking system?',
@@ -113,7 +113,7 @@ export const faqs = [
   },
   {
     q: 'Is my data uploaded anywhere?',
-    a: 'Not in this build. Everything stays in your browser storage on this device, and printing happens locally.',
+    a: 'Only if you create an account and save a document to it. Otherwise everything stays in this browser on this device, and printing happens locally. Saved documents are tied to your account by row-level security in the database, so no other account can read them.',
   },
 ]
 
